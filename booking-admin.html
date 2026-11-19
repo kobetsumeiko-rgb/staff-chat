@@ -302,6 +302,19 @@
       </label>
     </div>
 
+    <!-- 通知メール設定 -->
+    <details class="card" id="configCard">
+      <summary style="cursor:pointer;font-weight:700;font-size:0.95rem;">✉ 通知メールの設定（予約が入ったときに届くメール）</summary>
+      <div style="margin-top:14px;">
+        <div class="fg" style="margin-bottom:10px;"><label class="small">Service ID</label><input type="text" id="cfgService" placeholder="service_xxxxxxx"></div>
+        <div class="fg" style="margin-bottom:10px;"><label class="small">Template ID</label><input type="text" id="cfgTemplate" placeholder="template_xxxxxxx"></div>
+        <div class="fg" style="margin-bottom:10px;"><label class="small">Public Key</label><input type="text" id="cfgPublic" placeholder="EmailJSのPublic Key"></div>
+        <div class="fg" style="margin-bottom:14px;"><label class="small">通知を受け取るメールアドレス</label><input type="text" id="cfgEmail" placeholder="example@gmail.com"></div>
+        <button class="btn-primary" onclick="saveConfig()">設定を保存</button>
+        <div style="font-size:0.75rem;color:var(--gray);margin-top:8px;" id="cfgStatus"></div>
+      </div>
+    </details>
+
     <div class="tabs">
       <button class="tab-btn active" onclick="switchTab('slots')">📅 空き枠設定</button>
       <button class="tab-btn" onclick="switchTab('bookings')">📋 予約一覧</button>
@@ -365,6 +378,9 @@
           <button class="filter-btn" onclick="filterBookings('past', this)">過去</button>
           <button class="filter-btn" onclick="filterBookings('cancelled', this)">キャンセル済</button>
         </div>
+        <div style="display:flex;justify-content:flex-end;margin-bottom:12px;">
+          <button class="del-btn" onclick="deletePastBookings()">🗑 過去の予約を一括削除</button>
+        </div>
         <div id="bookingsList">
           <div class="loading-spinner">読み込み中…</div>
         </div>
@@ -401,7 +417,7 @@ function checkPin() {
 async function initAdmin() {
   setupTimeButtons();
   setTodayAsDefault();
-  await Promise.all([loadSlots(), loadBookings(), loadStatus()]);
+  await Promise.all([loadSlots(), loadBookings(), loadStatus(), loadConfig()]);
 }
 
 function setTodayAsDefault() {
@@ -684,6 +700,25 @@ function renderBookings() {
   });
 }
 
+async function deletePastBookings() {
+  const today = formatDate(new Date());
+  const pastCount = allBookings.filter(b => b.date < today).length;
+  if (pastCount === 0) { showToast('削除対象の過去の予約はありません'); return; }
+  if (!confirm(`今日より前の予約 ${pastCount} 件（キャンセル済みを含む）を完全に削除します。\nこの操作は元に戻せません。よろしいですか？`)) return;
+  try {
+    const res = await fetch(`${WORKER_URL}/booking/admin/delete-past`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Pin': ADMIN_PIN },
+      body: JSON.stringify({ classroom: CLASSROOM }),
+    });
+    const data = await res.json();
+    if (data.success) {
+      showToast(`🗑 ${data.deleted}件の過去の予約を削除しました`);
+      await Promise.all([loadBookings(), loadSlots()]);
+    } else throw new Error(data.error);
+  } catch(e) { showToast('エラー: ' + e.message); }
+}
+
 async function cancelBooking(bookingId) {
   if (!confirm(`予約番号 ${bookingId} をキャンセルしますか？`)) return;
   try {
@@ -729,6 +764,41 @@ function showToast(msg) {
 
 // ===== 受付状態 =====
 let bookingOpen = false;
+
+async function loadConfig() {
+  try {
+    const res = await fetch(`${WORKER_URL}/booking/config?classroom=${CLASSROOM}`);
+    const c = await res.json();
+    document.getElementById('cfgService').value  = c.serviceId  || '';
+    document.getElementById('cfgTemplate').value = c.templateId || '';
+    document.getElementById('cfgPublic').value   = c.publicKey  || '';
+    document.getElementById('cfgEmail').value    = c.notifyEmail || '';
+    const ok = c.serviceId && c.templateId && c.publicKey && c.notifyEmail;
+    document.getElementById('cfgStatus').textContent = ok ? '✅ 設定済みです' : '⚠ 未設定です。入力して保存してください';
+  } catch(e) {
+    document.getElementById('cfgStatus').textContent = '設定の取得に失敗しました';
+  }
+}
+
+async function saveConfig() {
+  const body = {
+    classroom: CLASSROOM,
+    serviceId:   document.getElementById('cfgService').value,
+    templateId:  document.getElementById('cfgTemplate').value,
+    publicKey:   document.getElementById('cfgPublic').value,
+    notifyEmail: document.getElementById('cfgEmail').value,
+  };
+  try {
+    const res = await fetch(`${WORKER_URL}/booking/admin/config`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'X-Admin-Pin': ADMIN_PIN },
+      body: JSON.stringify(body),
+    });
+    const data = await res.json();
+    if (data.success) { showToast('✅ 通知設定を保存しました'); loadConfig(); }
+    else throw new Error(data.error);
+  } catch(e) { showToast('エラー: ' + e.message); }
+}
 
 async function loadStatus() {
   try {
