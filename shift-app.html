@@ -312,9 +312,10 @@ const TUTORS = [
   { id: 'takazawa',   name: '高澤雅樹' },
   { id: 'miyazaki',   name: '宮崎久仁子' },
   { id: 'midorikawa', name: '緑川智洸' },
+  { id: 'fujita',     name: '藤田雅子' },
 ];
 const SLOTS = ['9:00〜10:30','10:40〜12:10','13:10〜14:40','14:50〜16:20','16:30〜18:00','18:10〜19:40','19:50〜21:20'];
-const LOCS  = ['屋代','安茂里','青木島'];
+const LOCS  = ['屋代','安茂里','稲里'];
 
 // requests[date][tutor][slot] = { status:'pending'|'accepted'|'rejected', location:'屋代'|'安茂里'|'青木島' }
 // absences[date][tutor][slot] = 'absence-pending'|'absence-accepted'
@@ -803,9 +804,9 @@ function renderTSch(){
         const tag=document.createElement('div');
         tag.className='sch-cal-entry '+(it.type==='work'?'sce-work':'sce-abs');
         const shortTime=it.slot.split('〜')[0];
-        const locShort={'屋代':'屋','安茂里':'安','青木島':'青'}[it.location]||it.location;
+        const locShort={'屋代':'屋','安茂里':'安','青木島':'青','稲里':'稲'}[it.location]||it.location;
         const locLabel=it.type==='work'?locShort:'欠';
-        const locColorClass=it.location==='屋代'?'scl-yashiro':it.location==='青木島'?'scl-aoki':'scl-amori';
+        const locColorClass=it.location==='屋代'?'scl-yashiro':(it.location==='青木島'||it.location==='稲里')?'scl-aoki':'scl-amori';
         const locClass=it.type==='work'?`scl ${locColorClass}`:'scl';
         tag.innerHTML=`<span class="sct">${shortTime}</span><span class="${locClass}">${locLabel}</span>`;
         e.appendChild(tag);
