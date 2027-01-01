@@ -322,12 +322,12 @@ async function generate(mode){
   try{
     const res = await fetch(WORKER_URL, { method:"POST", headers:{ "Content-Type":"application/json" },
       body: JSON.stringify({ mode, profile:S.profile, answers:S.answers, others:S.others, episode:S.episode, length:S.length, current: mode==="shorter"?prev:"" }) });
-    const d = await res.json();
-    if (!res.ok || !d.text) throw new Error(d.error || "error");
+    let d = {}; try{ d = await res.json(); }catch(_){}
+    if (!res.ok || !d.text) throw new Error(`${res.status} ${d.error||""} ${d.detail||""}`.trim());
     S.text = d.text; save(); setBusy(false); showText();
   }catch(e){
     setBusy(false); S.text = prev; showText();
-    $("genArea").insertAdjacentHTML("beforeend", `<div class="err">文章を作れませんでした。電波の良いところで「別の文にする」をもう一度押してください。</div>`);
+    $("genArea").insertAdjacentHTML("beforeend", `<div class="err">文章を作れませんでした。電波の良いところで「別の文にする」をもう一度押してください。<br><small style="color:#8a94a6">（${esc(String(e.message||e)).slice(0,200)}）</small></div>`);
   }
 }
 
