@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>口コミかんたん作成｜明光義塾</title>
+<style>
+  :root{
+    --blue:#0a4ea2; --blue-d:#073a7a; --blue-l:#e8f0fb;
+    --yellow:#ffd400; --ink:#1d2433; --sub:#5b6577; --line:#d9e1ec; --bg:#f4f7fb; --ok:#1f9d55; --err:#c0392b;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--ink);
+    font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif;
+    -webkit-text-size-adjust:100%}
+  header{background:var(--blue);color:var(--yellow);padding:14px 16px calc(12px);position:sticky;top:0;z-index:5}
+  header .t{font-weight:800;font-size:17px;letter-spacing:.02em}
+  header .r{color:#fff;font-size:12px;opacity:.9;margin-top:2px}
+  .bar{height:5px;background:rgba(255,255,255,.25);border-radius:4px;margin-top:10px;overflow:hidden}
+  .bar i{display:block;height:100%;background:var(--yellow);width:0;transition:width .3s}
+  main{max-width:560px;margin:0 auto;padding:16px 14px 120px}
+  .card{background:#fff;border-radius:16px;padding:18px 16px;box-shadow:0 2px 10px rgba(10,78,162,.07)}
+  .qn{font-size:12px;color:var(--blue);font-weight:700;margin-bottom:6px}
+  h2{font-size:18px;line-height:1.5;margin:0 0 4px}
+  .hint{font-size:13px;color:var(--sub);margin:0 0 14px;line-height:1.6}
+  .opts{display:flex;flex-direction:column;gap:8px}
+  .opt{display:flex;align-items:flex-start;gap:10px;border:2px solid var(--line);border-radius:12px;padding:12px;font-size:15px;line-height:1.5;
+    cursor:pointer;user-select:none;-webkit-tap-highlight-color:transparent;background:#fff;transition:.12s}
+  .opt .box{flex:0 0 22px;height:22px;border:2px solid #9fb0c8;border-radius:6px;margin-top:1px;display:grid;place-items:center;font-size:14px;color:#fff}
+  .opt.on{border-color:var(--blue);background:var(--blue-l)}
+  .opt.on .box{background:var(--blue);border-color:var(--blue)}
+  .opt.on .box::after{content:"✓"}
+  .opt.radio .box{border-radius:50%}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .grid4 .opt,.grid2 .opt{justify-content:center;text-align:center;padding:12px 6px}
+  .grid4 .opt .box,.grid2 .opt .box{display:none}
+  .sec{margin-top:18px}
+  .sec label.l{display:block;font-weight:700;font-size:14px;margin-bottom:8px}
+  .sec .opt-tag{font-weight:400;color:var(--sub);font-size:12px;margin-left:4px}
+  input[type=text],textarea{width:100%;font-size:16px;border:2px solid var(--line);border-radius:12px;padding:12px;font-family:inherit;color:var(--ink);background:#fff}
+  input[type=text]:focus,textarea:focus{outline:none;border-color:var(--blue)}
+  textarea{min-height:120px;line-height:1.7;resize:vertical}
+  .other{margin-top:8px}
+  .nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom));z-index:5}
+  .nav .in{max-width:560px;margin:0 auto;display:flex;gap:10px}
+  button{font-family:inherit;font-size:16px;font-weight:700;border:none;border-radius:12px;padding:14px 16px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+  .btn-main{flex:1;background:var(--blue);color:#fff}
+  .btn-main:disabled{background:#a9b8cc}
+  .btn-sub{background:#eef2f7;color:var(--ink)}
+  .btn-y{background:var(--yellow);color:var(--blue-d)}
+  .note{font-size:12.5px;color:var(--sub);line-height:1.7;background:#fffbe0;border:1px solid #f1e3a0;border-radius:10px;padding:10px 12px;margin-top:12px}
+  .count{text-align:right;font-size:12px;color:var(--sub);margin-top:4px}
+  .row{display:flex;gap:8px;margin-top:10px}
+  .row button{flex:1;font-size:14px;padding:12px 8px}
+  .big{width:100%;margin-top:12px}
+  .loading{text-align:center;padding:40px 10px;color:var(--sub)}
+  .dots span{display:inline-block;width:10px;height:10px;margin:0 4px;border-radius:50%;background:var(--blue);animation:b 1s infinite}
+  .dots span:nth-child(2){animation-delay:.15s}.dots span:nth-child(3){animation-delay:.3s}
+  @keyframes b{0%,80%,100%{transform:scale(.5);opacity:.4}40%{transform:scale(1);opacity:1}}
+  .err{color:var(--err);font-size:14px;margin-top:10px;line-height:1.6}
+  .toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:rgba(20,28,45,.92);color:#fff;padding:10px 16px;border-radius:20px;font-size:14px;opacity:0;transition:.25s;pointer-events:none;z-index:9}
+  .toast.show{opacity:1}
+  .steps{font-size:14px;line-height:1.8;padding-left:1.3em;margin:8px 0 0}
+  .hide{display:none!important}
+  .center{text-align:center}
+  .room-btn{width:100%;margin-bottom:10px;background:#fff;border:2px solid var(--line);color:var(--ink);text-align:left}
+</style>
+</head>
+<body>
+<header>
+  <div class="t">口コミかんたん作成</div>
+  <div class="r" id="roomName">明光義塾</div>
+  <div class="bar"><i id="prog"></i></div>
+</header>
+<main id="app"></main>
+<div class="nav" id="nav"><div class="in">
+  <button class="btn-sub" id="back">もどる</button>
+  <button class="btn-main" id="next">次へ</button>
+</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* ==========================================================
+   設定（ここだけ書き換えればOK）
+   ========================================================== */
+const WORKER_URL = "https://google-review-form.kobetsu-meiko.workers.dev//generate";
+
+// 教室ごとのGoogle口コミ投稿URL（Googleビジネスプロフィール →「クチコミを依頼」で出るリンク）
+// QRコードは  review.html?room=amori  のように教室IDを付けて作る
+const ROOMS = {
+  amori:   { name: "安茂里駅前教室",   reviewUrl: "https://g.page/r/CWKK7x1SMpZrEBM/review" },
+  yashiro: { name: "屋代教室",         reviewUrl: "https://g.page/r/CS_kyXTgpSZnEBM/review" },
+  inari:   { name: "稲里下氷鉋教室",   reviewUrl: "https://g.page/r/CYJYxCLQq6G_EBM/review" },
+};
+
+/* ==========================================================
+   質問データ（Googleフォームと同じ文言）
+   ========================================================== */
+const QUESTIONS = [
+  { key:"purpose", title:"通塾の目的は何でしたか", opts:[
+    "大学・短大・専門学校受験対策（総合型・学校推薦型）","大学・短大・専門学校受験対策（一般選抜）","高校受験対策","中学受験対策",
+    "学校の授業内容の復習","先取り学習","検定対策","プログラミング","自習席を利用したかった","進路や学習の相談ができる環境が欲しかった"]},
+  { key:"worries", title:"明光義塾に通う前、どのような悩みや課題がありましたか？", exclusive:"特に大きな悩みはなかった", opts:[
+    "学校の授業についていけなかった","定期テストの点数が思うように伸びなかった","苦手な科目や単元があった","家で勉強する習慣がなかった",
+    "何をどのように勉強すればよいかわからなかった","集団授業では質問しにくかった","自分の学力に合った指導を受けたかった","志望校に合格できるか不安だった",
+    "受験に向けた具体的な対策が必要だった","自宅以外に集中して勉強できる場所が欲しかった","特に大きな悩みはなかった"]},
+  { key:"support", title:"志望校合格や受験に向けて、役立ったサポートは何ですか？", hint:"受験がまだ先の方は、当てはまるものだけでOKです。", opts:[
+    "志望校選びや進路についての相談","受験までの学習計画の作成","志望理由書・小論文の添削","面接練習","各種相談・カウンセリング",
+    "苦手科目・単元の重点的な対策","定期テスト対策","志望校に合わせた受験対策","過去問や入試問題の演習"]},
+  { key:"feelings", title:"入会当初の気持ちはどうでしたか", opts:[
+    "塾での指導についていけるか不安があった","塾での指導が成績向上や志望校合格に充分かどうか不安があった","塾に通ったことがなく、不安があった",
+    "学校生活や部活が忙しく、負担なく通塾できるか不安があった","塾はプロなので、信じて勉強すれば結果が出るという自信があった",
+    "塾は環境を提供してくれるので、あとは自分の努力次第だという自信があった"]},
+  { key:"environment", title:"教室の環境面で当てはまるものを選んでください", opts:[
+    "広々としている","きれい","明るい","静かで集中できる","個室で集中できる","講師や生徒に活気がある","季節やイベントごとに装飾や掲示物が変わって楽しい"]},
+  { key:"teachers", title:"教室の講師や教室長について当てはまるものを選んでください", opts:[
+    "説明がわかりやすかった","丁寧に根気強く教えてくれた","質問しやすく、気軽に相談できた","自分のことをよく理解してくれていた","経験や実績が豊富で信頼できる",
+    "苦手なところを把握して指導してくれた","目標や志望校に向けて具体的なアドバイスをしてくれた","勉強以外のことも気軽に話せた",
+    "努力や頑張りを認めて、励ましてくれた","保護者にも丁寧に状況を説明してくれた"]},
+  { key:"facilities", title:"教室の設備・環境面で良かったものを選んでください", opts:[
+    "個室の自習席","自習時間の記録や自習を盛り上げるための企画","クリクラ（ウォーターサーバー）","LINEによる連絡・相談","毎授業後のLINEによる指導報告",
+    "駅やバス停から近い","友人・知り合いが多い","スーパーやコンビニが近い"]},
+  { key:"changes", title:"塾に通うことで、どのような変化がありましたか", opts:[
+    "定期テストの点数が上がった","模試等の偏差値が上がった","志望校に合格ができた","第一志望ではないものの、満足のいく受験結果となった",
+    "家庭学習の習慣がついた（自習室利用を含む）","学校の提出物をしっかりと出せるようになった","将来のことを具体的に考えられるようになった",
+    "勉強に対して自信がついた","勉強のやり方がわかった","何をやればいいかわからない、がなくなった","学校の授業がわかるようになった"]},
+  { key:"episode", type:"free" },
+  { key:"recommend", title:"明光義塾をどのような方にお勧めしたいと思いますか", opts:[
+    "学校の授業についていけず困っている方","定期テストの点数を上げたい方","苦手科目を克服したい方","自分のペースで勉強したい方","集団授業が合わない方",
+    "勉強のやり方から教えてほしい方","家ではなかなか勉強できない方","自習できる環境を探している方","高校受験に向けて対策したい方",
+    "大学受験に向けて対策したい方","面接や小論文などの個別対策が必要な方","進路や学習について相談できる塾を探している方"]},
+];
+const GRADES = ["小学生","中1","中2","中3","高1","高2","高3","卒業生"];
+const PERIODS = ["半年未満","半年〜1年","1〜2年","2年以上"];
+
+/* ==========================================================
+   状態
+   ========================================================== */
+const STORE = "meiko_review_v1";
+const params = new URLSearchParams(location.search);
+let S = load() || { step:0, room: null, profile:{ role:"", parentType:"", grade:"", childGender:"", period:"" },
+  answers:{}, others:{}, episode:"", length:"medium", text:"" };
+if (params.get("room") && ROOMS[params.get("room")]) S.room = params.get("room");
+
+function load(){ try{ return JSON.parse(localStorage.getItem(STORE)); }catch(e){ return null; } }
+function save(){ try{ localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){} }
+
+// 画面の並び：0=教室(必要なとき) / 1=あなたについて / 2..11=質問 / 12=仕上げ / 13=結果
+const STEP_ROOM=0, STEP_PROFILE=1, STEP_Q0=2, STEP_FINAL=2+QUESTIONS.length, STEP_RESULT=STEP_FINAL+1;
+if (S.step===STEP_ROOM && S.room) S.step = STEP_PROFILE;
+
+const $ = id => document.getElementById(id);
+const app = $("app");
+const esc = t => String(t).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("show"); clearTimeout(toast._t); toast._t=setTimeout(()=>t.classList.remove("show"),1800); }
+
+/* ==========================================================
+   描画
+   ========================================================== */
+function render(){
+  save();
+  $("roomName").textContent = "明光義塾 " + (S.room ? ROOMS[S.room].name : "");
+  $("prog").style.width = Math.min(100, Math.round(S.step / STEP_RESULT * 100)) + "%";
+  window.scrollTo(0,0);
+  const nav = $("nav");
+  nav.classList.remove("hide");
+  $("back").classList.toggle("hide", S.step <= (params.get("room") ? STEP_PROFILE : STEP_ROOM));
+  $("next").textContent = "次へ";
+
+  if (S.step===STEP_ROOM) return renderRoom();
+  if (S.step===STEP_PROFILE) return renderProfile();
+  if (S.step>=STEP_Q0 && S.step<STEP_FINAL){
+    const q = QUESTIONS[S.step-STEP_Q0];
+    return q.type==="free" ? renderEpisode(S.step-STEP_Q0+1) : renderQ(q, S.step-STEP_Q0+1);
+  }
+  if (S.step===STEP_FINAL) return renderFinal();
+  if (S.step===STEP_RESULT) return renderResult();
+}
+
+function renderRoom(){
+  $("nav").classList.add("hide");
+  app.innerHTML = `<div class="card"><h2>教室を選んでください</h2><p class="hint">口コミを書く教室です。</p>
+    ${Object.entries(ROOMS).map(([k,r])=>`<button class="room-btn" data-k="${k}">${esc(r.name)}</button>`).join("")}</div>`;
+  app.querySelectorAll(".room-btn").forEach(b=>b.onclick=()=>{ S.room=b.dataset.k; S.step=STEP_PROFILE; render(); });
+}
+
+function choice(group, values, cur, cls="grid2"){
+  return `<div class="${cls}">${values.map(([v,label])=>`<div class="opt radio ${cur===v?"on":""}" data-g="${group}" data-v="${esc(v)}"><span class="box"></span><span>${esc(label)}</span></div>`).join("")}</div>`;
+}
+
+function renderProfile(){
+  const p = S.profile;
+  app.innerHTML = `<div class="card">
+    <h2>はじめに、あなたについて教えてください</h2>
+    <p class="hint">口コミの言葉づかいを、書く人に合わせるために使います。お名前は聞きません。</p>
+    <div class="sec"><label class="l">書くのはどなたですか？</label>
+      ${choice("role", [["student","生徒本人"],["parent","保護者"]], p.role)}</div>
+    <div id="parentBox" class="${p.role==="parent"?"":"hide"}">
+      <div class="sec"><label class="l">お子さまとのご関係</label>
+        ${choice("parentType", [["mother","母"],["father","父"],["other","その他"]], p.parentType, "grid4")}</div>
+      <div class="sec"><label class="l">お子さまの学年</label>
+        ${choice("grade", GRADES.map(g=>[g,g]), p.grade, "grid4")}</div>
+      <div class="sec"><label class="l">お子さまは<span class="opt-tag">（任意）</span></label>
+        ${choice("childGender", [["son","息子"],["daughter","娘"],["none","答えない"]], p.childGender, "grid4")}</div>
+    </div>
+    <div id="periodBox" class="${p.role?"":"hide"}">
+      <div class="sec"><label class="l">通っている期間<span class="opt-tag">（任意）</span></label>
+        ${choice("period", PERIODS.map(g=>[g,g]), p.period, "grid2")}</div>
+    </div>
+  </div>`;
+  app.querySelectorAll(".opt[data-g]").forEach(el=>el.onclick=()=>{
+    const g=el.dataset.g, v=el.dataset.v;
+    p[g] = (p[g]===v && (g==="period"||g==="childGender")) ? "" : v;
+    if (g==="role" && v==="student"){ p.parentType=""; p.grade=""; p.childGender=""; }
+    renderProfile(); updateNext();
+  });
+  updateNext();
+}
+
+function renderQ(q, n){
+  const sel = S.answers[q.key] || [];
+  app.innerHTML = `<div class="card">
+    <div class="qn">質問 ${n} / ${QUESTIONS.length}</div>
+    <h2>${esc(q.title)}</h2>
+    <p class="hint">${esc(q.hint || "当てはまるものをいくつでも選んでください。")}</p>
+    <div class="opts">${q.opts.map(o=>`<div class="opt ${sel.includes(o)?"on":""}" data-v="${esc(o)}"><span class="box"></span><span>${esc(o)}</span></div>`).join("")}</div>
+    <div class="other"><input type="text" id="other" maxlength="100" placeholder="その他（自由にどうぞ・任意）" value="${esc(S.others[q.key]||"")}"></div>
+  </div>`;
+  app.querySelectorAll(".opt").forEach(el=>el.onclick=()=>{
+    const v=el.dataset.v; let a = S.answers[q.key] || [];
+    if (a.includes(v)) a = a.filter(x=>x!==v);
+    else if (q.exclusive && v===q.exclusive) a=[v];
+    else { a = a.filter(x=>x!==q.exclusive); a.push(v); }
+    S.answers[q.key]=a; save(); renderQ(q,n);
+  });
+  $("other").oninput = e => { S.others[q.key]=e.target.value; save(); updateNext(); };
+  updateNext();
+}
+
+function renderEpisode(n){
+  const isParent = S.profile.role==="parent";
+  app.innerHTML = `<div class="card">
+    <div class="qn">質問 ${n} / ${QUESTIONS.length}</div>
+    <h2>印象に残っていることやエピソードを教えてください</h2>
+    <p class="hint">一言でも大丈夫です。ここに書いたことが、口コミの中心になります。<br>思ったことをそのまま、話し言葉で書いてください。</p>
+    <textarea id="ep" maxlength="500" placeholder="${isParent ? "例）家でほとんど勉強しなかったのに、最近は自分から自習室に行くようになった" : "例）数学がずっと苦手だったけど、先生がしつこく付き合ってくれてテストで初めて70点超えた"}">${esc(S.episode)}</textarea>
+    <div class="count"><span id="epc">${S.episode.length}</span> / 500</div>
+  </div>`;
+  $("ep").oninput = e => { S.episode=e.target.value; $("epc").textContent=S.episode.length; save(); };
+  updateNext();
+}
+
+function renderFinal(){
+  const total = Object.values(S.answers).reduce((n,a)=>n+a.length,0);
+  app.innerHTML = `<div class="card">
+    <h2>口コミの長さを選んでください</h2>
+    <p class="hint">あとから自由に直せます。</p>
+    <div class="sec">${choice("length", [["short","短め"],["medium","ふつう"],["long","長め"]], S.length, "grid4")}</div>
+    ${S.episode.trim() ? "" : `<div class="note">エピソードが空欄です。一言でもあると、あなたらしい口コミになります。<br><a href="#" id="toEp">エピソードを書きに戻る</a></div>`}
+    <p class="hint" style="margin-top:16px">選んだ項目：${total}個</p>
+  </div>`;
+  app.querySelectorAll(".opt[data-g]").forEach(el=>el.onclick=()=>{ S.length=el.dataset.v; renderFinal(); });
+  const toEp = $("toEp"); if (toEp) toEp.onclick = e => { e.preventDefault(); S.step = STEP_Q0 + QUESTIONS.findIndex(q=>q.type==="free"); render(); };
+  $("next").textContent = "口コミの文章を作る";
+  $("next").disabled = false;
+}
+
+function renderResult(){
+  $("nav").classList.add("hide");
+  const room = ROOMS[S.room] || {};
+  app.innerHTML = `<div class="card">
+    <h2>口コミの下書きができました</h2>
+    <p class="hint">このまま使わず、<b>ご自身の言葉に合うように直してから</b>投稿してください。事実と違うところは消してください。</p>
+    <div id="genArea"></div>
+    <div class="row">
+      <button class="btn-sub" id="retry">別の文にする</button>
+      <button class="btn-sub" id="shorter">短くする</button>
+    </div>
+    <button class="btn-main big" id="copyGo">コピーしてGoogleを開く</button>
+    <button class="btn-sub big" id="copyOnly">コピーだけする</button>
+    <div class="note">
+      <b>投稿のしかた</b>
+      <ol class="steps">
+        <li>「コピーしてGoogleを開く」を押す</li>
+        <li>Googleの画面で星をつける（何個でも、正直な評価で大丈夫です）</li>
+        <li>文章の欄を長押しして「ペースト」→「投稿」</li>
+      </ol>
+    </div>
+    <div class="center" style="margin-top:14px"><button class="btn-sub" id="edit" style="font-size:13px">回答を見直す</button></div>
+  </div>`;
+  showText();
+  $("retry").onclick = () => generate("retry");
+  $("shorter").onclick = () => generate("shorter");
+  $("copyOnly").onclick = () => copy();
+  $("copyGo").onclick = () => { copy(); if (room.reviewUrl) setTimeout(()=>{ location.href = room.reviewUrl; }, 600); };
+  $("edit").onclick = () => { S.step = STEP_PROFILE; render(); };
+}
+
+function showText(){
+  const g = $("genArea"); if (!g) return;
+  g.innerHTML = `<textarea id="out" style="min-height:240px">${esc(S.text)}</textarea><div class="count"><span id="outc">${S.text.length}</span>字</div>`;
+  $("out").oninput = e => { S.text=e.target.value; $("outc").textContent=S.text.length; save(); };
+}
+
+function setBusy(on){
+  ["retry","shorter","copyGo","copyOnly"].forEach(id=>{ const b=$(id); if(b) b.disabled=on; });
+  const g=$("genArea"); if(on && g) g.innerHTML = `<div class="loading"><div class="dots"><span></span><span></span><span></span></div><p>文章を作っています…（10秒ほど）</p></div>`;
+}
+
+/* ==========================================================
+   生成・コピー
+   ========================================================== */
+async function generate(mode){
+  if (S.step!==STEP_RESULT){ S.step=STEP_RESULT; render(); }
+  const prev = S.text;
+  setBusy(true);
+  try{
+    const res = await fetch(WORKER_URL, { method:"POST", headers:{ "Content-Type":"application/json" },
+      body: JSON.stringify({ mode, profile:S.profile, answers:S.answers, others:S.others, episode:S.episode, length:S.length, current: mode==="shorter"?prev:"" }) });
+    const d = await res.json();
+    if (!res.ok || !d.text) throw new Error(d.error || "error");
+    S.text = d.text; save(); setBusy(false); showText();
+  }catch(e){
+    setBusy(false); S.text = prev; showText();
+    $("genArea").insertAdjacentHTML("beforeend", `<div class="err">文章を作れませんでした。電波の良いところで「別の文にする」をもう一度押してください。</div>`);
+  }
+}
+
+function copy(){
+  const t = ($("out") && $("out").value) || S.text;
+  if (!t.trim()){ toast("文章がありません"); return; }
+  const fallback = () => { const ta=$("out"); ta.focus(); ta.select(); ta.setSelectionRange(0, 99999); try{ document.execCommand("copy"); toast("コピーしました"); }catch(e){ toast("長押しでコピーしてください"); } };
+  if (navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(t).then(()=>toast("コピーしました"), fallback);
+  } else fallback();
+}
+
+/* ==========================================================
+   ナビ
+   ========================================================== */
+function canNext(){
+  if (S.step===STEP_PROFILE){
+    const p=S.profile;
+    if (!p.role) return false;
+    if (p.role==="parent" && (!p.parentType || !p.grade)) return false;
+  }
+  return true;
+}
+function updateNext(){ $("next").disabled = !canNext(); }
+
+$("next").onclick = () => {
+  if (!canNext()) return;
+  if (S.step===STEP_FINAL){ S.text=""; S.step=STEP_RESULT; render(); generate("new"); return; }
+  S.step++; render();
+};
+$("back").onclick = () => { if (S.step>STEP_ROOM){ S.step--; if (S.step===STEP_ROOM && params.get("room")) S.step=STEP_PROFILE; render(); } };
+
+// 結果画面から再訪したときはそのまま表示。新しく始めたいときは ?reset を付ける
+if (params.has("reset")){ try{ localStorage.removeItem(STORE); }catch(e){} location.replace(location.pathname + (params.get("room")?`?room=${params.get("room")}`:"")); }
+render();
+</script>
+</body>
+</html>
