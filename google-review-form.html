@@ -84,10 +84,10 @@
 /* ==========================================================
    設定（ここだけ書き換えればOK）
    ========================================================== */
-const WORKER_URL = "https://google-review-form.kobetsu-meiko.workers.dev//generate";
+const WORKER_URL = "https://google-review-form.kobetsu-meiko.workers.dev/generate";
 
 // 教室ごとのGoogle口コミ投稿URL（Googleビジネスプロフィール →「クチコミを依頼」で出るリンク）
-// QRコードは  review.html?room=amori  のように教室IDを付けて作る
+// 通常は ?room なしのURLでOK（最初に教室を選ぶ画面が出る）。教室別QRにしたいときは ?room=amori などを付ける
 const ROOMS = {
   amori:   { name: "安茂里駅前教室",   reviewUrl: "https://g.page/r/CWKK7x1SMpZrEBM/review" },
   yashiro: { name: "屋代教室",         reviewUrl: "https://g.page/r/CS_kyXTgpSZnEBM/review" },
@@ -143,11 +143,13 @@ let S = load() || { step:0, room: null, profile:{ role:"", parentType:"", grade:
   answers:{}, others:{}, episode:"", length:"medium", text:"" };
 if (params.get("room") && ROOMS[params.get("room")]) S.room = params.get("room");
 
-function load(){ try{ return JSON.parse(localStorage.getItem(STORE)); }catch(e){ return null; } }
-function save(){ try{ localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){} }
+function load(){ try{ const d=JSON.parse(localStorage.getItem(STORE)); return (d && Date.now()-(d.savedAt||0) < 6*60*60*1000) ? d : null; }catch(e){ return null; } }
+function save(){ try{ S.savedAt=Date.now(); localStorage.setItem(STORE, JSON.stringify(S)); }catch(e){} }
+function restart(){ try{ localStorage.removeItem(STORE); }catch(e){} location.replace(location.pathname + (params.get("room")?`?room=${params.get("room")}`:"")); }
 
 // 画面の並び：0=教室(必要なとき) / 1=あなたについて / 2..11=質問 / 12=仕上げ / 13=結果
 const STEP_ROOM=0, STEP_PROFILE=1, STEP_Q0=2, STEP_FINAL=2+QUESTIONS.length, STEP_RESULT=STEP_FINAL+1;
+if (!params.get("room") && S.step<=STEP_PROFILE){ S.room=null; S.step=STEP_ROOM; }
 if (S.step===STEP_ROOM && S.room) S.step = STEP_PROFILE;
 
 const $ = id => document.getElementById(id);
@@ -161,7 +163,7 @@ function toast(msg){ const t=$("toast"); t.textContent=msg; t.classList.add("sho
    ========================================================== */
 function render(){
   save();
-  $("roomName").textContent = "明光義塾 " + (S.room ? ROOMS[S.room].name : "");
+  $("roomName").textContent = "明光義塾";
   $("prog").style.width = Math.min(100, Math.round(S.step / STEP_RESULT * 100)) + "%";
   window.scrollTo(0,0);
   const nav = $("nav");
@@ -288,7 +290,7 @@ function renderResult(){
         <li>文章の欄を長押しして「ペースト」→「投稿」</li>
       </ol>
     </div>
-    <div class="center" style="margin-top:14px"><button class="btn-sub" id="edit" style="font-size:13px">回答を見直す</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn-sub" id="edit" style="font-size:13px">回答を見直す</button><button class="btn-sub" id="restart" style="font-size:13px">最初からやり直す</button></div>
   </div>`;
   showText();
   $("retry").onclick = () => generate("retry");
@@ -296,6 +298,7 @@ function renderResult(){
   $("copyOnly").onclick = () => copy();
   $("copyGo").onclick = () => { copy(); if (room.reviewUrl) setTimeout(()=>{ location.href = room.reviewUrl; }, 600); };
   $("edit").onclick = () => { S.step = STEP_PROFILE; render(); };
+  $("restart").onclick = () => { if (confirm("回答と文章を消して、最初からやり直しますか？")) restart(); };
 }
 
 function showText(){
@@ -358,7 +361,7 @@ $("next").onclick = () => {
 $("back").onclick = () => { if (S.step>STEP_ROOM){ S.step--; if (S.step===STEP_ROOM && params.get("room")) S.step=STEP_PROFILE; render(); } };
 
 // 結果画面から再訪したときはそのまま表示。新しく始めたいときは ?reset を付ける
-if (params.has("reset")){ try{ localStorage.removeItem(STORE); }catch(e){} location.replace(location.pathname + (params.get("room")?`?room=${params.get("room")}`:"")); }
+if (params.has("reset")) restart();
 render();
 </script>
 </body>
