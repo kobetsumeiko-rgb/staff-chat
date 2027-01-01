@@ -183,7 +183,7 @@ function render(){
 
 function renderRoom(){
   $("nav").classList.add("hide");
-  app.innerHTML = `<div class="card"><h2>教室を選んでください</h2><p class="hint">口コミを書く教室です。</p>
+  app.innerHTML = `<div class="card"><h2>どの教室に通われていましたか？</h2><p class="hint">当てはまる教室を選んでください。</p>
     ${Object.entries(ROOMS).map(([k,r])=>`<button class="room-btn" data-k="${k}">${esc(r.name)}</button>`).join("")}</div>`;
   app.querySelectorAll(".room-btn").forEach(b=>b.onclick=()=>{ S.room=b.dataset.k; S.step=STEP_PROFILE; render(); });
 }
